@@ -97,6 +97,11 @@ publicada, y de 2.381 cuando las cuenta todas.
 Este trabajo es la antesala de mi Trabajo de Fin de Grado, que tiene dos objetivos: ampliar los datos a toda España y
 mejorar la clasificación con flujos de agentes.
 
+## La memoria completa
+
+Este README y la página son solo un resumen. El trabajo entero, con el contexto, el método, todas las pruebas y sus
+límites, está en la **[memoria en PDF](TrabajoInvestigacion_MarcoRamosGarcia.pdf)**, de 48 páginas.
+
 ## Datos y autoría
 
 Los datos proceden de las resoluciones publicadas en el [BOCYL](https://bocyl.jcyl.es/). En los CSV y JSON, los DNI están
