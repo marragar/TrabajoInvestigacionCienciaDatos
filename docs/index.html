@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Financiación justa? Ayudas a la investigación en Castilla y León, 2010-2026</title>
+<meta name="description" content="De los PDF del boletín oficial a un análisis estadístico: qué pesa en que una solicitud de ayuda a la investigación se acepte en Castilla y León. Trabajo de investigación de Marco Ramos García.">
+<link rel="canonical" href="https://marragar.github.io/TrabajoInvestigacionCienciaDatos/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="¿Financiación justa? Ayudas a la investigación en Castilla y León">
+<meta property="og:description" content="De los PDF del boletín oficial a un análisis estadístico: qué pesa en que una solicitud se acepte. Diez convocatorias, de 2010 a 2026.">
+<meta property="og:url" content="https://marragar.github.io/TrabajoInvestigacionCienciaDatos/">
+<meta property="og:image" content="https://marragar.github.io/TrabajoInvestigacionCienciaDatos/img/compartir.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Título del trabajo junto a un listado de solicitudes con su línea de corte">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#12372f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312372f'/%3E%3Cpath d='M7 8h18M7 13h14' stroke='%23fbfdf9' stroke-width='3'/%3E%3Cpath d='M7 19h16M7 24h10' stroke='%236f9486' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header class="portada">
+  <div class="ancho portada-rejilla">
+    <div>
+      <h1>¿Financiación justa?</h1>
+      <p class="entradilla">Castilla y León reparte ayudas para contratar investigadores. Este trabajo reúne diez convocatorias, de 2010 a 2026, y comprueba qué pesa en que una solicitud salga adelante: el sexo de quien la pide, su rama o su universidad.</p>
+      <p class="aviso">Esta página es solo una pasada por encima. El proyecto real es bastante más grande: el detalle está en la <a href="https://github.com/marragar/TrabajoInvestigacionCienciaDatos/blob/HEAD/TrabajoInvestigacion_MarcoRamosGarcia.pdf">memoria completa</a>, de 48 páginas.</p>
+      <p class="autoria">Trabajo de investigación de Marco Ramos García<br>Grado en Ingeniería Informática, Universidad de León. Junio de 2026.</p>
+    </div>
+    <figure class="listado">
+      <div class="papel" id="listado" role="img" aria-label="Listado de 100 solicitudes ordenadas por nota. Las 27 primeras están aceptadas y el resto queda por debajo del corte."></div>
+      <figcaption>Cómo se decide: las solicitudes se ordenan por nota y se aceptan desde arriba hasta agotar las plazas. De cada 100, entran 27. Ilustración, no son solicitudes reales.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="pasos" aria-label="Pasos del trabajo">
+  <ol class="ancho">
+    <li><a href="#extraccion">Extraer</a></li>
+    <li><a href="#normalizacion">Normalizar</a></li>
+    <li><a href="#clasificacion">Clasificar</a></li>
+    <li><a href="#datos">Mirar los datos</a></li>
+    <li><a href="#pruebas">Poner a prueba</a></li>
+    <li><a href="#resultados">Concluir</a></li>
+  </ol>
+</nav>
+
+<main>
+<section id="extraccion" class="ancho bloque">
+  <div class="texto">
+    <h2>Extraer: los datos estaban en el boletín, pero en PDF</h2>
+    <p>Las resoluciones se publican en el BOCYL, el boletín oficial de la comunidad. Son diez documentos y 332 páginas de tablas, y ninguna base de datos pública las reúne.</p>
+    <p>Cada año cambia el diseño: otras columnas, otros nombres y otra escala para la nota. Un solo programa no podía leerlas todas, así que hay un analizador para cada formato. Cambia de año y mira cómo aparece la misma solicitud.</p>
+  </div>
+  <figure class="pieza">
+    <div class="selector" role="group" aria-label="Año de la convocatoria" id="anios"></div>
+    <div class="papel tabla-boe" tabindex="0" role="region" aria-label="Fila tal como aparece en el PDF"><table id="fila-pdf"></table></div>
+    <p class="nota-pieza" id="nota-pdf" aria-live="polite"></p>
+    <figcaption>Los encabezados son los reales de cada resolución. La solicitud es inventada y los nombres van tapados.</figcaption>
+  </figure>
+</section>
+
+<section id="normalizacion" class="ancho bloque">
+  <div class="texto">
+    <h2>Normalizar: que todas las filas hablen igual</h2>
+    <p>Con las tablas ya en CSV, cada dato se lleva a una forma común: una sola escala de nota, un solo nombre por universidad y los importes como números. El resultado se guarda en MongoDB.</p>
+    <p>Los centros se reducen a las cuatro universidades públicas, el CSIC y un grupo con los demás, como hospitales o universidades privadas.</p>
+  </div>
+  <figure class="pieza">
+    <table class="cambios">
+      <caption class="oculto">Ejemplos de cómo cambia cada dato al normalizarlo</caption>
+      <thead><tr><th scope="col">Campo</th><th scope="col">En los PDF</th><th scope="col">En la base de datos</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Nota</th><td><s>78,5</s> <s>7,85</s></td><td>7,85</td></tr>
+        <tr><th scope="row">Centro</th><td><s>UNIVERSIDAD DE LEON</s> <s>UNIVERSIDAD DE LEÓN</s> <s>Universidad de León</s></td><td>Universidad de León</td></tr>
+        <tr><th scope="row">Centro</th><td><s>C.S.I.C.</s> <s>CSIC</s></td><td>CSIC</td></tr>
+        <tr><th scope="row">Importe</th><td><s>120.000,00</s></td><td>120000</td></tr>
+        <tr><th scope="row">Resultado</th><td><s>Anexo I</s> <s>Anexo II</s> <s>Anexo III</s></td><td>Aceptada o suplente</td></tr>
+      </tbody>
+    </table>
+  </figure>
+</section>
+
+<section id="clasificacion" class="ancho bloque">
+  <div class="texto">
+    <h2>Clasificar: lo que el boletín no dice</h2>
+    <p>Las resoluciones no siempre traen el sexo ni la rama de conocimiento. Para completarlos, dos modelos de lenguaje ejecutados en local responden por separado. Si coinciden, la respuesta vale. Si no, decide una persona.</p>
+    <p>El sexo se revisó a mano en todas las solicitudes. La rama se clasificó dos veces, con la descripción del proyecto y con el departamento de quien lo pide, y se revisó a mano donde no coincidían.</p>
+  </div>
+  <figure class="pieza">
+    <div class="selector" role="group" aria-label="Ejemplo" id="casos"></div>
+    <div class="voto">
+      <p class="voto-caso" id="voto-caso"></p>
+      <dl>
+        <div><dt>deepseek-r1:14b</dt><dd id="voto-a"></dd></div>
+        <div><dt>phi4-reasoning:14b</dt><dd id="voto-b"></dd></div>
+      </dl>
+      <p class="voto-fin" id="voto-fin" aria-live="polite"></p>
+    </div>
+    <figcaption>Ejemplos inventados para explicar el procedimiento.</figcaption>
+  </figure>
+</section>
+
+<section id="datos" class="ancho seccion">
+  <div class="texto">
+    <h2>Mirar los datos: 2.306 solicitudes</h2>
+    <p>El 63,5 % las presentaron hombres y el 36,5 %, mujeres. Se aceptó el 27,1 %. Antes de hacer ninguna prueba, esto es lo que se ve.</p>
+  </div>
+
+  <figure class="grafica">
+    <h3>Solicitudes aceptadas por sexo y convocatoria</h3>
+    <p class="sub">Porcentaje sobre las presentadas por cada grupo. La línea de los hombres va por encima en las diez.</p>
+    <p class="leyenda"><span><i class="linea-h"></i>Hombres</span><span><i class="linea-m"></i>Mujeres</span></p>
+    <div class="lienzo" id="g-anios"></div>
+    <details><summary>Ver los datos en una tabla</summary><div class="tabla-datos" id="t-anios"></div></details>
+  </figure>
+
+  <div class="dos">
+    <figure class="grafica">
+      <h3>Solicitudes aceptadas por rama</h3>
+      <p class="sub">Porcentaje sobre las presentadas en cada rama.</p>
+      <div class="barras" id="g-ramas"></div>
+    </figure>
+    <figure class="grafica">
+      <h3>Solicitudes aceptadas por centro</h3>
+      <p class="sub">Porcentaje sobre las presentadas por cada centro.</p>
+      <div class="barras" id="g-centros"></div>
+      <p class="apunte">El CSIC destaca, pero presentó solo 119 solicitudes y casi todas de dos ramas. Por eso se analiza aparte.</p>
+    </figure>
+  </div>
+</section>
+
+<section id="pruebas" class="prueba">
+  <div class="ancho seccion">
+    <div class="texto">
+      <h2>Poner a prueba: ¿podría ser casualidad?</h2>
+      <p>Se aceptó el 29,4 % de las solicitudes de hombres y el 21,1 % de las de mujeres: 8,3 puntos de diferencia. Para saber si eso puede salir por azar, imagina que el sexo no influye y se reparten las mismas plazas a suertes. ¿Cuántas veces saldría una diferencia así?</p>
+    </div>
+    <figure class="grafica">
+      <h3>Diferencia entre hombres y mujeres si las plazas se sortearan</h3>
+      <p class="sub">Simulación en tu navegador. Cada sorteo reparte al azar las solicitudes aceptadas y mide la diferencia, en puntos.</p>
+      <div class="lienzo" id="g-azar"></div>
+      <p class="marcador" id="azar-texto" aria-live="polite"></p>
+      <p class="mandos"><button type="button" id="azar-uno">Sortear una vez</button><button type="button" id="azar-mil">Sortear 1.000 veces</button><button type="button" id="azar-cero" class="suave">Empezar de cero</button></p>
+    </figure>
+
+    <div class="texto sep">
+      <h3>La prueba formal</h3>
+      <p>El trabajo usa el test chi-cuadrado, que calcula esa probabilidad sin sorteos, y lo confirma con el test exacto de Fisher. Las tres variables están asociadas con el resultado. La V de Cramér mide cuánto, de 0 a 1: son asociaciones claras, pero no grandes.</p>
+    </div>
+    <div class="tabla-ancha" tabindex="0" role="region" aria-label="Pruebas de independencia"><table class="resultado">
+      <thead><tr><th scope="col">Variable</th><th scope="col">χ²</th><th scope="col">Grados de libertad</th><th scope="col">p</th><th scope="col">V de Cramér</th></tr></thead>
+      <tbody><tr><th scope="row">Sexo</th><td>18,956</td><td>1</td><td>&lt; 0,001</td><td>0,089</td></tr><tr><th scope="row">Centro</th><td>25,143</td><td>4</td><td>&lt; 0,001</td><td>0,106</td></tr><tr><th scope="row">Rama</th><td>36,886</td><td>6</td><td>&lt; 0,001</td><td>0,124</td></tr></tbody>
+    </table></div>
+
+    <div class="texto sep">
+      <h3>¿Y si la causa es otra?</h3>
+      <p>Las mujeres solicitan más en unas ramas que en otras. Si justo en esas se acepta menos, la diferencia sería de la rama y no del sexo. La regresión logística lo comprueba: mira las tres variables a la vez y separa lo que aporta cada una.</p>
+    </div>
+    <figure class="grafica">
+      <h3>Qué cambia las opciones de que se acepte una solicitud</h3>
+      <p class="sub">Razón de probabilidades (<i>odds ratio</i>) con su intervalo de confianza del 95 %. Si el intervalo toca el 1, no se puede afirmar que haya diferencia.</p>
+      <div class="bosque" id="g-modelo"></div>
+      <p class="apunte">Modelo con las cuatro universidades públicas, 2.069 solicitudes. No incluye el CSIC ni la nota.</p>
+    </figure>
+  </div>
+</section>
+
+<section id="resultados" class="ancho seccion">
+  <div class="texto">
+    <h2>Concluir: tres hipótesis, dos se sostienen</h2>
+  </div>
+  <div class="hipotesis">
+    <article><p class="veredicto si">Se sostiene</p><h3>El sexo está asociado al resultado</h3><p>Con la misma rama y la misma universidad, las mujeres tienen unas opciones (<i>odds</i>) de ser aceptadas un 29,8 % menores que los hombres.</p></article>
+    <article><p class="veredicto si">Se sostiene</p><h3>La rama también</h3><p>En Ciencias Sociales y Humanidades esas opciones son un 38,2 % menores que en Salud y Ciencias Experimentales.</p></article>
+    <article><p class="veredicto no">No se sostiene</p><h3>La universidad, no</h3><p>Entre las cuatro públicas no hay diferencias que se puedan atribuir al centro. Las que se ven vienen de que cada una investiga en ramas distintas.</p></article>
+  </div>
+
+  <div class="dos cierre">
+    <div class="texto">
+      <h3>Entonces, ¿es justa?</h3>
+      <p>No hay un sí o un no. La diferencia existe, es estable y no la explican ni la rama ni la universidad. Pero las plazas se dan por orden de nota, sin margen para elegir. Si la diferencia nace en algún sitio, es antes: en cómo se llega a esa nota.</p>
+      <p>Tampoco es un caso aislado. En el conjunto de España, en 2022, la tasa de éxito fue del 39,2 % para los hombres y del 34,7 % para las mujeres, según <cite>Científicas en cifras 2025</cite>.</p>
+    </div>
+    <div class="texto">
+      <h3>Lo que este trabajo no puede decir</h3>
+      <ul>
+        <li><b>Por qué ocurre.</b> Encuentra una asociación, no una causa. Puede haber factores que no están en los datos, como la trayectoria de cada persona.</li>
+        <li><b>Qué parte de la evaluación pesa.</b> El boletín publica la nota final, sin desglosar.</li>
+        <li><b>Qué pasa fuera.</b> Son diez convocatorias de una sola comunidad, con años sin analizar.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="siguiente">
+    <h2>Lo que viene: el TFG</h2>
+    <div>
+      <p>Este trabajo es la antesala de mi Trabajo de Fin de Grado, que parte de aquí con dos objetivos:</p>
+      <ul>
+        <li><b>De Castilla y León a toda España.</b> Ampliar el conjunto de datos con convocatorias de todo el país.</li>
+        <li><b>Clasificar mejor, con flujos de agentes.</b> Que investiguen cada proyecto antes de asignarle una disciplina, con más detalle que las siete ramas actuales.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="pie">
+  <div class="ancho">
+    <p>Datos: resoluciones publicadas en el <a href="https://bocyl.jcyl.es/">BOCYL</a>. Aquí solo aparecen totales por grupo, ningún dato personal.</p>
+    <p>Las cifras son las de la memoria del trabajo. Las de sexo y centro, y el sorteo, cuentan también las solicitudes publicadas sin nota (2.381 en total).</p>
+    <p>Hecho con Python, pdfplumber, MongoDB, Ollama, SciPy y R.</p>
+    <p class="enlaces"><a href="https://github.com/marragar/TrabajoInvestigacionCienciaDatos">Código y memoria en GitHub</a> <a href="https://www.linkedin.com/in/marco-ramos-garcia-ab4b80398">LinkedIn</a></p>
+  </div>
+</footer>
+<div class="globo" id="globo" hidden></div>
+<script src="pagina.js"></script>
+</body>
+</html>

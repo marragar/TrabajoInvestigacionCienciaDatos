@@ -1,90 +1,105 @@
-# Subvenciones BOCYL — Análisis de las ayudas a personal investigador en Castilla y León
+# ¿Financiación justa?
 
-Pipeline de datos completo sobre las resoluciones de subvenciones a personal investigador publicadas en el **Boletín Oficial de Castilla y León (BOCYL)**: desde los PDF oficiales hasta el análisis estadístico de si variables como el **género**, la **rama de conocimiento** o el **centro de investigación** están asociadas con que una solicitud sea aceptada.
+**[Ver la página del proyecto](https://marragar.github.io/TrabajoInvestigacionCienciaDatos/)** · **[Leer la memoria (PDF)](TrabajoInvestigacion_MarcoRamosGarcia.pdf)**
 
-El proyecto cubre **10 convocatorias** (2010, 2013, 2014, 2016, 2017, 2018, 2021, 2023, 2024 y 2025) y forma parte de un trabajo de investigación en la Universidad de León.
+[![Título del trabajo junto a un listado de solicitudes con su línea de corte](docs/img/compartir.png)](https://marragar.github.io/TrabajoInvestigacionCienciaDatos/)
 
-## Qué hace
+Castilla y León reparte ayudas para contratar investigadores. Este trabajo reúne diez convocatorias, de 2010 a 2026, y
+comprueba qué pesa en que una solicitud se acepte: el sexo de quien la pide, su rama de conocimiento o su centro.
 
-```
-PDF oficiales ──► CSV crudo ──► CSV limpio ──► MongoDB ──► Enriquecimiento ──► Tests estadísticos
- (BOCYL)       pdfplumber    parsers por     Docker      LLM local +          chi², Fisher,
-                             año y anexo                 heurísticas          ANOVA, t-test
-                                                                    └──────► Gráficas
-```
+Los datos no estaban en ninguna base de datos pública, solo en los PDF del boletín oficial (BOCYL). Este repositorio
+contiene todo el recorrido: sacarlos de ahí, limpiarlos, completarlos y analizarlos.
 
-- **Extracción** de tablas desde PDF con `pdfplumber`, lidiando con formatos distintos cada año, tablas partidas entre páginas y capas de texto fantasma.
-- **Limpieza y normalización** de cada convocatoria a un esquema común (números en formato español, identificadores, notas en distintas escalas, nombres de centros...).
-- **Almacenamiento** en MongoDB, levantado con Docker.
-- **Enriquecimiento** de campos que no vienen en el BOCYL (género, rama) mediante LLMs locales, búsqueda web y un clasificador propio (embeddings + SVM), con muestra de validación manual.
-- **Análisis estadístico**: tests de independencia (chi-cuadrado, Fisher exacto), comparación de medias (t de Welch, ANOVA) con tamaños del efecto y corrección por comparaciones múltiples.
-- **Visualización** de estadística descriptiva y evolución temporal.
+Es un trabajo de investigación del Grado en Ingeniería Informática de la Universidad de León, de junio de 2026.
 
-## Stack
+## Qué encontró
 
-Python · pdfplumber · MongoDB · Docker · Ollama (LLMs locales) · sentence-transformers · scikit-learn · SciPy · R (vía rpy2) · Power BI
+![Porcentaje de solicitudes aceptadas por sexo en las diez convocatorias: la línea de los hombres va siempre por encima](docs/img/aceptacion-por-sexo.png)
 
-## Puesta en marcha
+Se aceptó el 29,4 % de las solicitudes de hombres y el 21,1 % de las de mujeres. Para saber si la diferencia se debe a otra
+cosa, una regresión logística mira el sexo, la rama y la universidad a la vez:
 
-**Requisitos:** Python 3, Docker y, para algunos tests estadísticos, R instalado en el sistema (lo usa `rpy2`).
+| Hipótesis | Resultado |
+|---|---|
+| El sexo está asociado al resultado | **Se sostiene.** A igual rama y universidad, las mujeres tienen unas *odds* de ser aceptadas un 29,8 % menores |
+| La rama está asociada al resultado | **Se sostiene.** En Ciencias Sociales y Humanidades son un 38,2 % menores que en Salud y Experimentales |
+| La universidad está asociada al resultado | **No se sostiene.** Entre las cuatro públicas no hay diferencias atribuibles al centro |
+
+**Es una asociación, no una causa.** Las plazas se dan por orden de nota, así que la diferencia tendría que venir de antes,
+de cómo se llega a esa nota. Los datos publicados no permiten saber por qué.
+
+## Cómo se hizo
+
+| Paso | Qué hace | Código |
+|---|---|---|
+| 1. Extraer | Saca las tablas de cada PDF a CSV, con tablas partidas entre páginas y texto invisible que se cuela | [`src/extraction`](src/extraction) |
+| 2. Normalizar | Un analizador por año y anexo lleva todo a un esquema común: una escala de nota, un nombre por centro | [`src/parsing`](src/parsing) |
+| 3. Guardar | Carga los diez años en MongoDB | [`src/database`](src/database) |
+| 4. Clasificar | Completa el sexo y la rama, que no siempre vienen, con modelos de lenguaje en local y revisión manual | [`src/enrichment`](src/enrichment) |
+| 5. Ver los datos | Gráficas descriptivas y por año | [`src/plotting`](src/plotting) |
+| 6. Poner a prueba | Chi-cuadrado, test exacto de Fisher y comparación de medias, con tamaño del efecto | [`src/statistics`](src/statistics) |
+
+**Herramientas:** Python, pdfplumber, MongoDB, Docker, Ollama, SciPy y R (con rpy2).
+
+## Reproducir los resultados
+
+Necesitas Docker, Python 3 y R (solo para una comprobación extra de algunos tests). No hace falta repetir la extracción: el
+conjunto de datos final, con 2.381 solicitudes, está en el repositorio.
 
 ```bash
-# 1. Levantar MongoDB
-cp .env.example .env        # ajusta las credenciales si quieres
+# 1. Base de datos
+cp .env.example .env
 docker compose up -d
 
-# 2. Instalar dependencias (mejor en un entorno virtual)
+# 2. Dependencias, en un entorno virtual
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+
+# 3. Cargar los datos (usuario y contraseña de .env.example)
+docker exec -i subvenciones_bocyl_mongo mongoimport \
+  -u admin -p admin123 --authenticationDatabase admin \
+  --db SubvencionesBOCYL --collection Solicitudes --jsonArray \
+  < data/exports/SubvencionesBOCYL.solicitudes.json
+
+# 4. Tests: cada uno escribe su informe en Markdown en la carpeta actual
+python src/statistics/test_genero.py
+python src/statistics/test_ramasDep.py
+python src/statistics/test_centros.py
+python src/statistics/test_relaciones.py
 ```
 
-La conexión a MongoDB se centraliza en `db_config.py`, que lee `MONGO_USER`, `MONGO_PASSWORD`, `MONGO_HOST`, `MONGO_PORT` y `MONGO_DB_NAME` desde `.env` (o usa los valores de `.env.example` si no existe). El `.env` no se sube al repositorio.
+Los informes ya generados están en [`outputs/reports/tests`](outputs/reports/tests) y las gráficas, en
+[`outputs/graphs`](outputs/graphs). La regresión logística está explicada en la memoria, pero su código no está aquí.
 
-## Pipeline
-
-Los scripts se ejecutan en este orden:
-
-| Paso | Carpeta | Entrada → Salida | Descripción |
-|------|---------|------------------|-------------|
-| 1 | `src/extraction/` | `data/raw/pdfs/` → `data/raw/csv/` | Extrae las tablas de cada anexo del PDF a CSV. Las rutas se configuran por año dentro del script. |
-| 2 | `src/parsing/` | `data/raw/csv/` → `data/clean/` | Un parser por año y anexo (`parserRowBOCYL_<año><anexo>.py`) que normaliza columnas y separa campos. |
-| 3 | `src/database/` | `data/clean/` → MongoDB | `insertarDatosMongo.py` carga los 10 años de una pasada. Incluye también utilidades para comparar colecciones. |
-| 4 | `src/enrichment/` | MongoDB → MongoDB | Rellena `Género` y `Rama` cuando faltan y calcula el personal contratado. |
-| 5 | `src/statistics/` | MongoDB → `outputs/reports/` | Tests de independencia y de comparación de medias; resultados en Markdown. |
-| 6 | `src/plotting/` | MongoDB → `outputs/graphs/` | Gráficas descriptivas y de series temporales. |
-
-## Estructura del repositorio
+## Qué hay en cada carpeta
 
 ```
 ├── data/
-│   ├── raw/
-│   │   ├── pdfs/        # Resoluciones originales del BOCYL (una por año)
-│   │   └── csv/         # CSV extraído del PDF, sin limpiar
-│   ├── clean/           # CSV limpio, listo para cargar en MongoDB
-│   ├── validation/      # Muestra de validación manual del enriquecimiento
-│   ├── exports/         # Snapshots de las colecciones de MongoDB (solo referencia)
-│   └── archive/         # Copias antiguas conservadas, fuera del pipeline
-├── src/
-│   ├── extraction/      # PDF → CSV
-│   ├── parsing/         # CSV crudo → CSV limpio
-│   ├── database/        # Carga y comparación de colecciones
-│   ├── enrichment/      # Relleno de Género / Rama
-│   ├── statistics/      # Tests de hipótesis
-│   └── plotting/        # Gráficas
-├── outputs/
-│   ├── graphs/          # Gráficas (PNG)
-│   └── reports/         # Resultados de los tests en Markdown
-├── experiments/         # Scripts exploratorios fuera del pipeline principal
-├── notes/               # Ideas y variables pendientes de analizar
-├── db_config.py
-├── docker-compose.yml
-├── .env.example
-└── requirements.txt
+│   ├── raw/          # Resoluciones del BOCYL en PDF y sus tablas en CSV, sin limpiar
+│   ├── clean/        # CSV limpios, uno por convocatoria y anexo
+│   ├── exports/      # Copias de las colecciones de MongoDB
+│   ├── validation/   # Muestra revisada a mano
+│   └── archive/      # Versiones antiguas
+├── src/              # El recorrido completo, paso a paso
+├── outputs/          # Gráficas e informes de los tests
+├── experiments/      # Pruebas que no forman parte del recorrido principal
+└── docs/             # La página web del proyecto
 ```
 
-### Sobre `experiments/`
+**Los años no siempre coinciden.** Los archivos llevan el año de la resolución y el análisis usa el año en que empieza la
+ayuda. Así, 2013, 2014, 2018, 2023, 2024 y 2025 pasan a ser 2014, 2015, 2019, 2024, 2025 y 2026.
 
-Scripts exploratorios que no forman parte del pipeline principal, conservados como referencia: el clasificador de rama por machine learning (sentence-transformers + SVM), herramientas de corrección manual, comparativas entre colecciones y versiones antiguas de gráficas y tests.
+**Según la cifra, el total cambia.** La memoria habla de 2.306 solicitudes cuando cuenta solo las que tienen nota
+publicada, y de 2.381 cuando las cuenta todas.
 
-## Fuente de los datos
+## Lo que viene
 
-Resoluciones de concesión de subvenciones a personal investigador publicadas en el [BOCYL](https://bocyl.jcyl.es/), la fuente oficial de la Junta de Castilla y León.
+Este trabajo es la antesala de mi Trabajo de Fin de Grado, que tiene dos objetivos: ampliar los datos a toda España y
+mejorar la clasificación con flujos de agentes.
+
+## Datos y autoría
+
+Los datos proceden de las resoluciones publicadas en el [BOCYL](https://bocyl.jcyl.es/). En los CSV y JSON, los DNI están
+censurados.
+
+Marco Ramos García · [LinkedIn](https://www.linkedin.com/in/marco-ramos-garcia-ab4b80398)
