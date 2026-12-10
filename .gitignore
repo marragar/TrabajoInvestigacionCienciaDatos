@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 .env
+
+# Contiene datos personales incrustados (DNI)
+*.pbix

@@ -71,7 +71,7 @@ Los scripts se ejecutan en este orden:
 │   ├── statistics/      # Tests de hipótesis
 │   └── plotting/        # Gráficas
 ├── outputs/
-│   ├── graphs/          # Gráficas (PNG) y cuadro de mando de Power BI
+│   ├── graphs/          # Gráficas (PNG)
 │   └── reports/         # Resultados de los tests en Markdown
 ├── experiments/         # Scripts exploratorios fuera del pipeline principal
 ├── notes/               # Ideas y variables pendientes de analizar
